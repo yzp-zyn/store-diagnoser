@@ -1,0 +1,17 @@
+{
+  "brand": "瑞幸咖啡",
+  "center": [113.322671, 23.132407],
+  "radius": 400,
+  "stores": [
+    { "name": "瑞幸咖啡(广州天河又一城店)", "nearest": 153.0, "grade": { "label": "高风险", "rule": "短距对冲" } },
+    { "name": "瑞幸咖啡(体育西地铁站A口店)", "nearest": 200.3, "grade": { "label": "高风险", "rule": "短距对冲" } },
+    { "name": "瑞幸咖啡(中怡广百店)", "nearest": 153.0, "grade": { "label": "高风险", "rule": "短距对冲" } }
+  ],
+  "competitorCount": 12,
+  "density": 5.97,
+  "minPair": 153.0,
+  "minPairNames": ["瑞幸咖啡(广州天河又一城店)", "瑞幸咖啡(中怡广百店)"],
+  "avgPair": 195.0,
+  "maxPair": 231.1,
+  "verdict": { "label": "高风险", "rule": "短距对冲" }
+}

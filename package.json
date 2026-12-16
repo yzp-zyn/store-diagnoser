@@ -1,0 +1,16 @@
+{
+  "name": "store-density-diagnoser",
+  "version": "1.0.0",
+  "description": "门店加密诊断器 · 连锁门店网络铺位级自蚕食分析工具",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "test": "node test_core.js",
+    "test:flow": "node test_flow.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

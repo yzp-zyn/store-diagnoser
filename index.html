@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>门店加密诊断器 · 铺位级自蚕食分析</title>
+<link rel="stylesheet" href="css/style.css">
+<script src="js/config.js?v=20261216"></script>
+<script src="js/data.js?v=20261216"></script>
+<script src="js/core.js?v=20261216"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">◎</span>
+    <div>
+      <h1>门店加密诊断器</h1>
+      <p>连锁门店网络「铺位级自蚕食」分析工具</p>
+    </div>
+  </div>
+  <div class="modes">
+    <button class="mode-btn active" data-mode="live">实况模式</button>
+    <button class="mode-btn" data-mode="sample">样例模式</button>
+  </div>
+</header>
+
+<div id="banner" class="banner" hidden></div>
+
+<main class="layout">
+  <aside class="sidebar">
+        <section class="card">
+      <h2><em>01</em> 定位</h2>
+
+      <label class="field-col">
+        <span>省份</span>
+        <select id="province">
+          <option value="">-- 选择省份 --</option>
+        </select>
+      </label>
+
+      <label class="field-col">
+        <span>城市</span>
+        <select id="citySel">
+          <option value="">-- 先选省份 --</option>
+        </select>
+      </label>
+
+      <div class="field">
+        <input id="addr" type="text" placeholder="具体地点，如：天河城 / 珠江新城">
+        <button id="btnAddr" class="mini">定位</button>
+      </div>
+
+      <p class="hint">也可直接在地图上单击选点</p>
+      <div class="center-info" id="centerInfo">中心点：113.3227, 23.1324</div>
+      <div class="center-info" id="cityInfo">识别城市：广州</div>
+    </section>
+
+    <section class="card">
+      <h2><em>02</em> 参数</h2>
+      <label class="field-col">
+        <span>本品牌关键词</span>
+        <input id="brandKw" type="text" value="瑞幸咖啡">
+      </label>
+      <label class="field-col">
+        <span>分析半径</span>
+        <select id="radius">
+          <option value="500">500 米</option>
+          <option value="800">800 米</option>
+          <option value="1200" selected>1200 米（≈15 分钟步行）</option>
+          <option value="1500">1500 米</option>
+        </select>
+      </label>
+            <details class="param-advanced">
+        <summary>
+          高级参数（可选）
+          <span id="paramSummary">β=0.0018 · 900m</span>
+        </summary>
+
+        <div class="param-block">
+          <label class="field-col">
+            <span>距离衰减 β</span>
+            <input id="beta" type="number" min="0.0005" max="0.005" step="0.0001" value="0.0018">
+          </label>
+          <p class="param-hint">
+            建议 <b>0.0005 – 0.005</b>。越大 = 顾客越不愿走远，关店后客流更多流向最近门店。
+          </p>
+        </div>
+
+        <div class="param-block">
+          <label class="field-col">
+            <span>可接受步行距离（米）</span>
+            <input id="reach" type="number" min="300" max="1500" step="50" value="900">
+          </label>
+          <p class="param-hint">
+            建议 <b>300 – 1500 米</b>。超出视为放弃购买（计入流失）；<b>900 米 ≈ 步行 12 分钟</b>。
+          </p>
+        </div>
+
+        <button id="btnResetParams" class="ghost" style="width:100%">恢复默认参数</button>
+      </details>
+      <button id="btnRun" class="primary">开始诊断</button>
+    </section>
+
+    <section class="card" id="summaryCard">
+      <h2><em>03</em> 诊断结论</h2>
+      <div id="summary" class="summary-empty">尚未运行诊断</div>
+    </section>
+
+    <section class="card">
+      <h2><em>04</em> 关店模拟</h2>
+      <div id="simList" class="sim-empty">诊断后显示「关掉哪家最不心疼」</div>
+      <div id="simDetail" class="sim-detail" hidden></div>
+    </section>
+
+    <section class="card">
+      <h2><em>05</em> AI 业务解读</h2>
+      <button id="btnAI" class="ai-btn" disabled>生成 AI 解读</button>
+      <div id="aiOut" class="ai-out">运行诊断后可调用大模型生成业务解读</div>
+    </section>
+
+    <section class="card">
+      <h2><em>06</em> 导出</h2>
+      <div class="row">
+        <button id="btnCopy" class="ghost">复制摘要</button>
+        <button id="btnPrint" class="ghost">打印 / PDF</button>
+      </div>
+    </section>
+  </aside>
+
+  <section class="stage">
+    <div id="map"></div>
+    <canvas id="scatter" hidden></canvas>
+    <div class="legend">
+      <span><i style="background:#1F4E79"></i>本品牌</span>
+      <span><i style="background:#E67E22"></i>竞品</span>
+      <span><i style="background:#C0392B"></i>高风险门店</span>
+      <span><i class="ring"></i>分析半径</span>
+    </div>
+  </section>
+
+   <section class="results-col">
+    <div id="pipeline" class="pipeline" hidden></div>
+    <div class="results" id="results">
+      <div class="empty-state">点击「开始诊断」后在此显示分析结果</div>
+    </div>
+  </section>
+</main>
+
+<script src="js/app.js?v=20261216"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+# 本地开发
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# 密钥文件绝对不要提交
+.env
+.env.local
+.env.*.local
+
+# 说明：js/config.js 中的 JS API Key 需要随仓库一起提交，
+# GitHub Pages 才能正常加载地图。高德 JS API 的安全机制是
+
