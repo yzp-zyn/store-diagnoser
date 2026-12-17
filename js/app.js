@@ -1068,7 +1068,7 @@ async function runAIInterpret() {
     out.className = 'ai-out error';
     out.textContent =
       'AI 不可用：' + (err.message || '未知错误') +
-      '\n\n本地：确认 .env 有 ZHIPU_API_KEY 并重启 node server.js；线上：确认 Vercel 环境变量已配置。';
+      '\n\n本地：确认 .env 有 ZHIPU_API_KEY 并重启 node server.js；线上：确认 Cloudflare Pages 环境变量已配置并重新部署。';
   } finally {
     btn.disabled = false;
     btn.classList.remove('loading');

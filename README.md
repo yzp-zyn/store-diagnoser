@@ -209,12 +209,12 @@ V1 在千屿平台发现的问题：广州珠江新城 1.5 公里圆内有 **65 
 ```
 localhost
 127.0.0.1
-你的项目名.vercel.app
+你的项目名.pages.dev
 ```
 
 格式要求：**只写域名，不带 `https://`、不带端口、不带路径**。
 
-> 若提示「有不符合规范的域名」，多半是 `127.0.0.1` 被拒。去掉这一条，只保留 `localhost` 与 Vercel 域名即可。
+> 若提示「有不符合规范的域名」，多半是 `127.0.0.1` 被拒。去掉这一条，只保留 `localhost` 与线上域名即可。
 
 ### 2. 配置高德
 
@@ -282,26 +282,28 @@ node server.js
 
 本项目已在 **Cloudflare Pages** 上线：<https://store-diagnoser.pages.dev>
 
-两个平台的代码完全兼容——仓库里同时保留 `api/`（Vercel）与 `functions/`（Cloudflare）两套接口。
+### 为什么选 Cloudflare Pages 而不是 Vercel
 
-### 平台选择
+开发过程中实测发现：`*.vercel.app` 子域名在国内被 **DNS 污染**——`nslookup` 会返回 `108.160.169.171`（Dropbox 段）与 `2a03:2880:...:face:b00c:...`（Facebook 段）这类无关 IP，导致连接直接超时。而 `vercel.com` 主域本身可以访问，说明被针对的是子域名。
 
-| 平台 | 使用的目录 | 国内访问 | AI | 说明 |
-|---|---|---|---|---|
-| **Cloudflare Pages** | `functions/` | ✅ 通常可直连 | ✅ | 本项目的线上版本 |
-| Vercel | `api/` | ⚠️ `*.vercel.app` 常被 DNS 污染 | ✅ | 备选，海外访问顺畅 |
-| GitHub Pages | 纯静态 | ✅ | ❌ 无后端 | 仅静态降级版 |
+考虑到评委与用户主要在国内，最终改用 **Cloudflare Pages**：`*.pages.dev` 国内可直连，且同样支持 Serverless 函数。
 
-> 读者主要在国内时优先 Cloudflare Pages。
+| 平台 | 国内访问 | Serverless 函数 | 结论 |
+|---|---|---|---|
+| Vercel | ❌ `*.vercel.app` DNS 污染 | ✅ | 放弃 |
+| **Cloudflare Pages** | ✅ 可直连 | ✅ `functions/` | **采用** |
+| GitHub Pages | ✅ | ❌ 无后端 | 仅静态降级 |
 
-### 方式一：Cloudflare Pages（推荐）
+> 若你的部署环境在海外，Vercel 同样是可行选择——只需把 `functions/api/interpret.js` 改回 Vercel 的 `(req, res)` 签名，或参考本项目历史提交 `7e174cd` 之前的 `api/interpret.js`。
+
+### 部署步骤
 
 1. 打开 <https://dash.cloudflare.com> 注册登录
 2. 左侧 **Workers & Pages** → **Create application**
 3. 若出现 `Need to use the legacy Pages workflow?`，点 **Continue to Pages**
 4. 选 **Import an existing Git repository** → **Get started**
 5. 授权 GitHub 并选择本仓库
-6. 配置：
+6. 按下表配置：
 
 | 字段 | 填写 |
 |---|---|
@@ -314,25 +316,7 @@ node server.js
 7. 展开 **Environment variables** 添加 `ZHIPU_API_KEY`
 8. 点 **Save and Deploy**
 
-> `functions/api/interpret.js` 会自动映射到 `/api/interpret`，无需额外路由配置。前端用相对路径 `./api/interpret` 调用，因此两个平台都能命中。
-
-### 方式二：Vercel
-
-1. 打开 <https://vercel.com/new>，导入本仓库
-2. Framework Preset 选 **Other**，构建命令留空
-3. 在 **Environment Variables** 添加 `ZHIPU_API_KEY`
-4. 点 Deploy
-
-部署完成后 `api/interpret.js` 自动成为 `/api/interpret` 接口。
-
-命令行方式：
-
-```bash
-npm i -g vercel
-vercel
-vercel env add ZHIPU_API_KEY
-vercel --prod
-```
+> `functions/api/interpret.js` 会自动映射到 `/api/interpret`，无需额外路由配置。前端用相对路径 `./api/interpret` 调用，因此本地服务器与线上环境都能命中同一路径。
 
 ### 部署后检查
 
@@ -347,6 +331,8 @@ vercel --prod
 
 **若地图白屏或报 `INVALID_USER_DOMAIN`**：白名单已配置但漏了当前域名。回高德控制台补上，或直接**清空白名单**（留空 = 不限制）。
 
+**若 AI 报「服务端未配置 ZHIPU_API_KEY」**：检查环境变量名称与值，改完需回 Deployments 重新部署一次才生效。
+
 ---
 
 ## 八、目录结构
@@ -356,8 +342,6 @@ vercel --prod
 ├── server.js                 本地开发服务器（静态资源 + AI 接口）
 ├── package.json
 ├── .env.example              环境变量模板
-├── api/
-│   └── interpret.js          Vercel Serverless 函数
 ├── functions/
 │   └── api/
 │       └── interpret.js      Cloudflare Pages Function（路由 /api/interpret）
@@ -379,7 +363,7 @@ vercel --prod
 └── test_payload.json         AI 接口测试数据
 ```
 
-> `api/` 与 `functions/` 并存：Vercel 只读 `api/`，Cloudflare 只读 `functions/`，互不干扰。`lib/zhipu.js` 通过 `resolveConfig()` 同时兼容两种环境变量来源。
+> `lib/zhipu.js` 通过 `resolveConfig()` 兼容两种环境变量来源：本地服务器读 `process.env`，Cloudflare Pages Function 由 `context.env` 显式传入。
 
 ---
 
@@ -506,7 +490,7 @@ curl -X POST -H "Content-Type: application/json" \
 
 | 现象 | 原因 | 解决 |
 |---|---|---|
-| 「服务端未配置 ZHIPU_API_KEY」 | 本地缺 `.env` 或线上缺环境变量 | 本地填 `.env` 后**重启**；线上在 Vercel 加环境变量后 **Redeploy** |
+| 「服务端未配置 ZHIPU_API_KEY」 | 本地缺 `.env` 或线上缺环境变量 | 本地填 `.env` 后**重启**；线上在 Cloudflare Pages 加环境变量后**重新部署** |
 | AI 输出偏离规则结论 | 小模型指令跟随能力不足 | 换 `glm-4-air`（改 `.env` 的 `ZHIPU_MODEL` 后重启） |
 | 请求超时 | 网络或模型排队 | 重试；`glm-4-flash` 通常 3–10 秒返回 |
 
