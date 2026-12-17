@@ -1,10 +1,15 @@
 # 门店加密诊断器
 
+### 🚀 在线体验：<https://store-diagnoser.pages.dev>
+
 > 用空间数据回答连锁品牌最贵的一道决策题：**门店开到多密，就开始互相抢客。**
 
 V1 在千屿平台发现的问题：广州珠江新城 1.5 公里圆内有 **65 家瑞幸**，天河路一带 5 家门店两两最大间距仅 **248.9 米**，同一栋楼 6F 与 B1 层两家店相距只有 **8.2 米**——这是**铺位级加密**。
 
 本项目把这一发现做成一个可复用的诊断工具：换品牌、换城市、换点位，都能给出「该关店、该分化、还是该加密」的判断。
+
+> 打开即用，无需安装。首次体验建议点右上角「样例模式」，不消耗任何地图 API 配额。
+
 
 ---
 
@@ -273,21 +278,54 @@ node server.js
 
 ---
 
-## 七、部署到 Vercel
+## 七、部署
 
-GitHub Pages 只能托管静态文件，跑不了 AI 接口，因此使用 Vercel（免费额度足够）。
+本项目已在 **Cloudflare Pages** 上线：<https://store-diagnoser.pages.dev>
 
-### 网页操作
+两个平台的代码完全兼容——仓库里同时保留 `api/`（Vercel）与 `functions/`（Cloudflare）两套接口。
 
-1. 把项目推到 GitHub
-2. 打开 <https://vercel.com/new>，导入该仓库
-3. Framework Preset 选 **Other**，其余保持默认
-4. 在 **Environment Variables** 添加 `ZHIPU_API_KEY`
-5. 点 Deploy
+### 平台选择
+
+| 平台 | 使用的目录 | 国内访问 | AI | 说明 |
+|---|---|---|---|---|
+| **Cloudflare Pages** | `functions/` | ✅ 通常可直连 | ✅ | 本项目的线上版本 |
+| Vercel | `api/` | ⚠️ `*.vercel.app` 常被 DNS 污染 | ✅ | 备选，海外访问顺畅 |
+| GitHub Pages | 纯静态 | ✅ | ❌ 无后端 | 仅静态降级版 |
+
+> 读者主要在国内时优先 Cloudflare Pages。
+
+### 方式一：Cloudflare Pages（推荐）
+
+1. 打开 <https://dash.cloudflare.com> 注册登录
+2. 左侧 **Workers & Pages** → **Create application**
+3. 若出现 `Need to use the legacy Pages workflow?`，点 **Continue to Pages**
+4. 选 **Import an existing Git repository** → **Get started**
+5. 授权 GitHub 并选择本仓库
+6. 配置：
+
+| 字段 | 填写 |
+|---|---|
+| Project name | `store-diagnoser` |
+| Production branch | `main` |
+| Framework preset | **None** |
+| Build command | **留空** |
+| Build output directory | **留空** |
+
+7. 展开 **Environment variables** 添加 `ZHIPU_API_KEY`
+8. 点 **Save and Deploy**
+
+> `functions/api/interpret.js` 会自动映射到 `/api/interpret`，无需额外路由配置。前端用相对路径 `./api/interpret` 调用，因此两个平台都能命中。
+
+### 方式二：Vercel
+
+1. 打开 <https://vercel.com/new>，导入本仓库
+2. Framework Preset 选 **Other**，构建命令留空
+3. 在 **Environment Variables** 添加 `ZHIPU_API_KEY`
+4. 点 Deploy
 
 部署完成后 `api/interpret.js` 自动成为 `/api/interpret` 接口。
 
-### 命令行
+命令行方式：
 
 ```bash
 npm i -g vercel
@@ -298,15 +336,16 @@ vercel --prod
 
 ### 部署后检查
 
-打开 Vercel 给的域名，按以下顺序验证：
+打开域名，按顺序验证：
 
 1. 地图底图是否正常显示
 2. 点「样例模式」能否出结果
-3. 点「生成 AI 解读」是否有返回
+3. 直接访问 `/api/interpret`，应返回 `{"ok":false,"error":"仅支持 POST 请求"}`
+4. 点「生成 AI 解读」是否有返回
 
-**若地图正常**：说明白名单是留空状态或已包含该域名，无需再改。
+**若地图正常**：白名单为留空状态，无需再改。
 
-**若地图白屏或报 `INVALID_USER_DOMAIN`**：说明白名单已配置但漏了 Vercel 域名。回到高德控制台补上，或者直接**清空白名单**（留空 = 不限制）。
+**若地图白屏或报 `INVALID_USER_DOMAIN`**：白名单已配置但漏了当前域名。回高德控制台补上，或直接**清空白名单**（留空 = 不限制）。
 
 ---
 
@@ -319,8 +358,11 @@ vercel --prod
 ├── .env.example              环境变量模板
 ├── api/
 │   └── interpret.js          Vercel Serverless 函数
+├── functions/
+│   └── api/
+│       └── interpret.js      Cloudflare Pages Function（路由 /api/interpret）
 ├── lib/
-│   └── zhipu.js              智谱 GLM 调用封装（异常识别 / 处置建议 / 完整解读）
+│   └── zhipu.js              智谱 GLM 封装（双运行时兼容：process.env / context.env）
 ├── css/
 │   └── style.css             样式
 ├── js/
@@ -328,6 +370,7 @@ vercel --prod
 │   ├── data.js               V1 实测样例数据
 │   ├── core.js               距离矩阵、风险分级、密度分级、Huff 分流模型
 │   └── app.js                地图、检索、渲染、交互、流水线
+├── docs/                     README 引用的界面截图
 ├── icons/                    PWA / 浏览器图标
 ├── test_core.js              距离算法验证
 ├── test_flow.js              分流模型验证
@@ -335,6 +378,8 @@ vercel --prod
 ├── test_40m.js               冗余度判定验证（40 米场景）
 └── test_payload.json         AI 接口测试数据
 ```
+
+> `api/` 与 `functions/` 并存：Vercel 只读 `api/`，Cloudflare 只读 `functions/`，互不干扰。`lib/zhipu.js` 通过 `resolveConfig()` 同时兼容两种环境变量来源。
 
 ---
 
